@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Check an overlay file before publishing.
 
-    python3 scripts/validate.py              # checks data/overlay.json
-    python3 scripts/validate.py other.json
+    python3 scripts/validate.py [map]        # checks the map's published data/overlay.json
+    python3 scripts/validate.py other.json   # checks any overlay file
+
+[map] = the map's folder name in venues/ (can be left out while there is only one).
 
 Checks the JSON Schema (schema/overlay.schema.json) plus things a schema
 cannot: references between floors/categories/items, unique ids, coordinates
-inside the floor, that background files exist, and (for data/overlay.json)
+inside the floor, that background files exist, and (for a map's own data/overlay.json)
 that the link-preview pages from scripts/pages.py are up to date.
 Exit code 0 = OK, 1 = problems found.
 """
@@ -15,11 +17,17 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from venue import ROOT, pick
 
 
 def main() -> int:
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data/overlay.json"
+    arg = sys.argv[1] if len(sys.argv) > 1 else None
+    name = None
+    if arg and arg.lower().endswith(".json"):
+        path = Path(arg)
+    else:
+        name, _folder, _cfg, site = pick(arg)
+        path = site / "data/overlay.json"
     errors, warnings = [], []
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -105,11 +113,10 @@ def main() -> int:
             for iid in sorted(set(re.findall(r'data-sel="([^"]+)"', lab.read_text(encoding="utf-8"))) - ids):
                 warnings.append(f"floor '{f['id']}': {f['labels']} has a box shown only when '{iid}' is selected, but there is no such item (never shown)")
     # link-preview pages (p/<item id>/) match the items and the current index.html
-    if path.resolve() == (ROOT / "data/overlay.json").resolve():
-        sys.path.insert(0, str(ROOT / "scripts"))
+    if name:
         import pages
-        for p in pages.build(write=False):
-            errors.append(f"link previews: {p} (run: python3 scripts/pages.py)")
+        for p in pages.build(write=False, name=name):
+            errors.append(f"link previews: {p} (run: python3 scripts/pages.py {name})")
     return report(path, errors, warnings)
 
 

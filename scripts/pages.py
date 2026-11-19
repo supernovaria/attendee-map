@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Link previews: one small page per item, so a pasted link shows what it points to.
 
-    python3 scripts/pages.py            # write p/<item id>/index.html, maps/<floor>-preview.jpg, index.html's preview block
-    python3 scripts/pages.py --check    # only report what is missing or out of date (validate.py runs this)
+    python3 scripts/pages.py [map]            # write p/<item id>/index.html, maps/<floor>-preview.jpg, index.html's preview block
+    python3 scripts/pages.py [map] --check    # only report what is missing or out of date (validate.py runs this)
+
+[map] = the map's folder name in venues/ (can be left out while there is only one).
 
 Slack, WhatsApp etc. read a link's title and picture from the page's <head>
 without running the map's code, and GitHub Pages serves the same index.html
@@ -12,7 +14,7 @@ its own title and a picture of its floor. A <base> line makes the copy load
 everything else from the site root, so the map, data and pictures are shared
 and cached once. app.js reads the item from the address.
 
-Settings: linkPreview in scripts/import-config.json. import.py runs this at the end.
+Settings: linkPreview in the map's config.json (venues/<map>/). import.py runs this at the end.
 Re-run it after editing index.html (validate.py says so if you forget).
 """
 import html
@@ -22,8 +24,8 @@ import shutil
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-PAGES_DIR = ROOT / "p"
+from venue import pick
+
 BLOCK = re.compile(r"(<!-- link preview:[^\n]*-->\n)(.*?)(<!-- /link preview -->)", re.S)
 GENERATED = '<meta name="generator" content="scripts/pages.py">'
 
@@ -33,8 +35,7 @@ def text(path):
     return path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
-def settings():
-    cfg = json.loads((ROOT / "scripts/import-config.json").read_text(encoding="utf-8"))
+def settings(cfg):
     lp = cfg["linkPreview"]
     url = lp["siteUrl"].rstrip("/") + "/"
     return url, lp["siteName"], lp["description"], lp.get("previewWidthPx", 630)
@@ -58,23 +59,26 @@ def head_block(title, desc, url, image, site_name, size):
     )
 
 
-def preview_size(width):
-    meta = json.loads((ROOT / "source/raster/rasters.json").read_text(encoding="utf-8"))
+def rasters(folder):
+    """The printed pages as pictures (made by the import): {floor id: {file, widthPx, heightPx, ...}}."""
+    return json.loads((folder / "source/raster/rasters.json").read_text(encoding="utf-8"))
+
+
+def preview_size(width, meta):
     m = next(iter(meta.values()))
     return width, round(width * m["heightPx"] / m["widthPx"])
 
 
-def previews(width, write):
+def previews(width, write, folder, site, meta):
     """maps/<floor>-preview.jpg: the printed floor (page render, labels and all), small."""
-    meta = json.loads((ROOT / "source/raster/rasters.json").read_text(encoding="utf-8"))
     out = {}
     for fid, m in meta.items():
-        dst = ROOT / "maps" / f"{fid}-preview.jpg"
+        dst = site / "maps" / f"{fid}-preview.jpg"
         out[fid] = dst
         if write:
             from PIL import Image
-            im = Image.open(ROOT / m["file"]).convert("RGB")
-            im = im.resize(preview_size(width), Image.LANCZOS)
+            im = Image.open(folder / m["file"]).convert("RGB")
+            im = im.resize(preview_size(width, meta), Image.LANCZOS)
             im.save(dst, "JPEG", quality=82, optimize=True, progressive=True)
     return out
 
@@ -95,17 +99,20 @@ def item_text(it, floors, cats):
     return it["name"], f"{floor} · {extra}" if extra and extra != it["name"] else floor
 
 
-def build(write=True):
+def build(write=True, name=None):
     """Returns the problems found (with write=False: what --check would change)."""
-    url, site_name, site_desc, width = settings()
-    data = json.loads((ROOT / "data/overlay.json").read_text(encoding="utf-8"))
+    _name, folder, cfg, site = pick(name)
+    pages_dir = site / "p"
+    url, site_name, site_desc, width = settings(cfg)
+    meta = rasters(folder)
+    data = json.loads((site / "data/overlay.json").read_text(encoding="utf-8"))
     floors = {f["id"]: f for f in data["floors"]}
     cats = {c["id"]: c["label"] for c in data["categories"]}
-    size = preview_size(width)
-    pics = previews(width, write)
+    size = preview_size(width, meta)
+    pics = previews(width, write, folder, site, meta)
     problems = []
 
-    index_path = ROOT / "index.html"
+    index_path = site / "index.html"
     index = text(index_path)
     if not BLOCK.search(index):
         return ["index.html has no '<!-- link preview: ... -->' block"]
@@ -125,11 +132,11 @@ def build(write=True):
         page = page.replace('<meta charset="utf-8">\n', f'<meta charset="utf-8">\n<base href="../../">\n{GENERATED}\n', 1)
         want[it["id"]] = page
 
-    stale = [d for d in PAGES_DIR.iterdir() if d.is_dir() and d.name not in want] if PAGES_DIR.exists() else []
+    stale = [d for d in pages_dir.iterdir() if d.is_dir() and d.name not in want] if pages_dir.exists() else []
     if write:
         index_path.write_text(new_index, encoding="utf-8", newline="\n")
         for iid, page in want.items():
-            d = PAGES_DIR / iid
+            d = pages_dir / iid
             d.mkdir(parents=True, exist_ok=True)
             (d / "index.html").write_text(page, encoding="utf-8", newline="\n")
         for d in stale:  # items that no longer exist (only folders this script made)
@@ -143,9 +150,9 @@ def build(write=True):
     for fid, p in pics.items():
         if not p.exists():
             problems.append(f"maps/{p.name} is missing")
-    missing = [i for i in want if not (PAGES_DIR / i / "index.html").exists()]
+    missing = [i for i in want if not (pages_dir / i / "index.html").exists()]
     old = [i for i, page in want.items() if i not in missing
-           and text(PAGES_DIR / i / "index.html") != page]
+           and text(pages_dir / i / "index.html") != page]
     for what, ids in (("missing", missing), ("out of date", old)):
         if ids:
             problems.append(f"{len(ids)} item page(s) {what}: " + ", ".join(f"p/{i}/" for i in ids[:5]) + (" …" if len(ids) > 5 else ""))
@@ -156,14 +163,16 @@ def build(write=True):
 
 def main():
     check = "--check" in sys.argv
-    problems = build(write=not check)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    name, _folder, _cfg, site = pick(args[0] if args else None)
+    problems = build(write=not check, name=name)
     for p in problems:
         print(("ERROR: " if check else "warning: ") + p)
     if check and problems:
-        print("Run: python3 scripts/pages.py")
+        print(f"Run: python3 scripts/pages.py {name}")
         return 1
     if not check:
-        n = len(list(PAGES_DIR.glob("*/index.html")))
+        n = len(list((site / "p").glob("*/index.html")))
         print(f"Wrote {n} item pages in p/, preview pictures in maps/, and index.html's preview block")
     return 0
 

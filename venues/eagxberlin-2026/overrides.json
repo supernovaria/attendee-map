@@ -291,7 +291,7 @@
         "film",
         "cinema"
       ],
-      "_why": "Traced by the import since 5 Nov 2026 (divider Humboldt/Cafeteria in scripts/import-config.json); was hand-traced. Outline = the hall inside its inner walls, incl. stage."
+      "_why": "Traced by the import since 5 Nov 2026 (divider Humboldt/Cafeteria in config.json); was hand-traced. Outline = the hall inside its inner walls, incl. stage."
     },
     "room-kleist-hall": {
       "aliases": [
@@ -312,13 +312,13 @@
       "_why": "Traced by the import since 5 Nov 2026 (rooms up to 8 % of the page allowed); was hand-traced. Long hall from the top doors to the Nap Rooms wing; stairs, toilets, registration room and entrance vestibule are outside it."
     },
     "room-edison": {
-      "_why": "Traced by the import since 5 Nov 2026 (divider along its door wall in scripts/import-config.json); was hand-traced."
+      "_why": "Traced by the import since 5 Nov 2026 (divider along its door wall in config.json); was hand-traced."
     },
     "room-third-floor-foyer": {
-      "_why": "Foyer and Voltaire are one open area on the plan, split along the row of pillars / folding partition (y 599.5): a divider in scripts/import-config.json. Traced by the import since 5 Nov 2026; was hand-traced."
+      "_why": "Foyer and Voltaire are one open area on the plan, split along the row of pillars / folding partition (y 599.5): a divider in config.json. Traced by the import since 5 Nov 2026; was hand-traced."
     },
     "room-voltaire": {
-      "_why": "Split from the foyer by the divider at y 599.5 (scripts/import-config.json). Traced by the import since 5 Nov 2026, incl. stage; was hand-traced."
+      "_why": "Split from the foyer by the divider at y 599.5 (config.json). Traced by the import since 5 Nov 2026, incl. stage; was hand-traced."
     },
     "stairs-0-2": {
       "connects": ["2", "3"],

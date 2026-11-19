@@ -2,9 +2,11 @@
 
 A phone-friendly page attendees open from a QR code. It shows the floor plans; tapping a category (Toilets, Food & snacks, Meeting points, …) dims everything else, and search jumps to a room or meeting point.
 
-Static files only: no server, no database, no login. Brief: [`venue-map-brief.md`](venue-map-brief.md). How it's built and why (for whoever works on it next): [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+Static files only: no server, no database, no login. Brief: [`venues/eagxberlin-2026/brief.md`](venues/eagxberlin-2026/brief.md). How it's built and why (for whoever works on it next): [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
-**Status (3 Nov 2026):** first working version, reviewed once; Share tested on a phone. Decisions so far are recorded in `import/overlay.overrides.json` (`_decisions`). Hosting: GitHub Pages (repo public for now).
+**Where things are (since 16 Nov 2026):** everything that belongs to this one map (the Canva PDF, its settings, the hand corrections, the import's report) is in its own folder, [`venues/eagxberlin-2026/`](venues/eagxberlin-2026/). The page itself (`index.html`, `app.js`, `style.css`) and the scripts are shared. The commands below work as they are while there is one map; with more than one, add the folder name: `python3 scripts/import.py eagxberlin-2026`.
+
+**Status (3 Nov 2026):** first working version, reviewed once; Share tested on a phone. Decisions so far are recorded in `venues/eagxberlin-2026/overrides.json` (`_decisions`). Hosting: GitHub Pages (repo public for now).
 
 ---
 
@@ -37,16 +39,16 @@ Static files only: no server, no database, no login. Brief: [`venue-map-brief.md
 - **Floor tabs**: the current floor has a thin outline in that floor's colour; tapping it again shows the whole floor. Switching floor automatically (from search or a category) shows a short "Switched to …" message.
 - **Tap anything on the map** to see what it is.
 - **Colours** on the plan are muted. While something is selected, everything else turns grey (labels, pins, coloured areas) and only the selection keeps its colour; the plan's walls and outlines stay as they are. A selected room is marked like with a highlighter (pale blue in light mode, blue-grey in dark mode); its walls, doors and text keep full contrast. Add `&outline=1` to the URL to also draw an outline around selected areas (for comparison).
-- **Fairs**: the printed fair boxes (pink Org fair, orange Effektiv Spenden + GWWC) always show, like the catering and museum boxes (owner, 8 Nov). `boxesOnlyWhenSelected` in the config can still hide a category's boxes until it is selected. The Org fair's hours ("Saturday, 14:30–16:30") are written under its label on the map: `mapNote` on the item in the overrides (also its `description`, shown on its card). `hiddenArrows` in `scripts/import-config.json` can still leave an arrow out of the label layer (none since the 8 Nov PDF).
+- **Fairs**: the printed fair boxes (pink Org fair, orange Effektiv Spenden + GWWC) always show, like the catering and museum boxes (owner, 8 Nov). `boxesOnlyWhenSelected` in the config can still hide a category's boxes until it is selected. The Org fair's hours ("Saturday, 14:30–16:30") are written under its label on the map: `mapNote` on the item in the overrides (also its `description`, shown on its card). `hiddenArrows` in `venues/eagxberlin-2026/config.json` can still leave an arrow out of the label layer (none since the 8 Nov PDF).
 - **Labels**: drawn as vectors, so they stay sharp however far you zoom in. With something selected, only its labels keep their colour and the rest turn grey and fade. The **Aa** button (top right of the map) shows every label exactly as printed in the PDF; the choice is remembered on that phone.
 - **Colours**: the round button under **Aa** switches between *automatic* (half circle: light or dark like the phone), *light* (sun) and *dark* (moon). In dark the map itself is dark too: white paper turns dark grey, black walls and text turn light, the coloured areas keep their colours. Remembered on that phone.
 - **Zoom**: pinch, double-tap, mouse wheel; the corner button resets.
 - **Links for printed QR codes** (open a pre-filtered view):
-  - `…/?floor=1&cat=full` (floor 1, toilets highlighted). The word after `cat=` is a little joke about a cat: `hungry` (food), `full` (toilets), `wandering` (Extras; the old `charging`, `museum` and `inspecting` links open it too), `hunting` (fairs & booths; the old `curious`, `org-fair` and `project-fair` links open it too, via `oldLinks`), `climbing` (stairs & lifts), `elevating` (lifts only), `lonely` (meeting points), `room` (rooms, no joke). `napping` (Rest & care). Tapping a category puts that word in the address bar, so shared links use it. Old links with the plain name (`cat=toilets`) still work. The words are set as `link` on each category in `scripts/import-config.json`; **don't change a word once it is printed.**
+  - `…/?floor=1&cat=full` (floor 1, toilets highlighted). The word after `cat=` is a little joke about a cat: `hungry` (food), `full` (toilets), `wandering` (Extras; the old `charging`, `museum` and `inspecting` links open it too), `hunting` (fairs & booths; the old `curious`, `org-fair` and `project-fair` links open it too, via `oldLinks`), `climbing` (stairs & lifts), `elevating` (lifts only), `lonely` (meeting points), `room` (rooms, no joke). `napping` (Rest & care). Tapping a category puts that word in the address bar, so shared links use it. Old links with the plain name (`cat=toilets`) still work. The words are set as `link` on each category in `venues/eagxberlin-2026/config.json`; **don't change a word once it is printed.**
   - `…/p/mp-c3/` (jumps to meeting point C3). Every room, meeting point etc. has a link like this, and it is what the **Share** button hands out. Pasted into Slack, WhatsApp and similar, it shows the item's name, its floor and a picture of that floor instead of just "Venue Map". The older `…/?item=mp-c3` still works but shows the plain "Venue Map" preview. Can be combined: `…/p/mp-c3/?here=mp-a1`.
   - `…/?here=mp-c3` (**You are here**: for a QR code on a sign at that spot. Opens that floor zoomed in around a blue dot with a "You are here" tag; the tag disappears after 8 seconds so it doesn't hide printed labels, the dot stays while browsing. Selecting a category keeps the dot in view if it has to move the map. Any item id works; can be combined, e.g. `?here=mp-c3&cat=toilets`.)
   - The bare URL stays the main QR target.
-  - Item ids are listed in `data/overlay.json` and in the review pictures (`import/review/*.jpg`). **Never rename an id that has been printed.**
+  - Item ids are listed in `data/overlay.json` and in the review pictures (`venues/eagxberlin-2026/import/review/*.jpg`). **Never rename an id that has been printed.**
 
 ## Updating the map
 
@@ -55,21 +57,21 @@ Two kinds of change.
 ### A. The floor plans changed in Canva
 
 1. In Canva: **File → Download → PDF Print**, with **"Flatten PDF" unticked**. **Do not change the Canva page size** (all positions are measured on the page; a different size moves every highlight).
-2. Replace `source/attendee-map.pdf` with the new file (same name).
+2. Replace `venues/eagxberlin-2026/source/attendee-map.pdf` with the new file (same name).
 3. Run the import (needs Python 3 once: `pip install -r scripts/requirements.txt`):
 
    ```bash
    python3 scripts/import.py
    ```
 
-4. Read `import/import-report.md` and look at `import/review/*.jpg`. Fix anything wrong via step B.
+4. Read `venues/eagxberlin-2026/import/import-report.md` and look at `venues/eagxberlin-2026/import/review/*.jpg`. Fix anything wrong via step B.
 5. Commit and push. The URL stays the same. (The import also re-makes the link-preview pages in `p/`; see "Link previews" below.)
 
 Easiest if you're not at a terminal: ask Claude Code to "re-run the attendee map import with the new PDF, show me the report, and push".
 
 ### B. Correct something the import got wrong
 
-Never edit `data/overlay.json` by hand; the next import overwrites it. Corrections go in **`import/overlay.overrides.json`**, which the import never touches:
+Never edit `data/overlay.json` by hand; the next import overwrites it. Corrections go in **`venues/eagxberlin-2026/overrides.json`**, which the import never touches:
 
 ```json
 {
@@ -93,9 +95,23 @@ Never edit `data/overlay.json` by hand; the next import overwrites it. Correctio
 - `categories` changes or adds categories; `"enabled": false` hides a category and all its items.
 - Then run `python3 scripts/import.py` again (it merges and validates).
 
+### C. Check that nothing changed by accident
+
+After a change to the scripts that should not change the map:
+
+```bash
+python3 scripts/snapshot.py
+```
+
+`OK` means every published file is exactly as it was when the reference was last saved. Otherwise it lists what changed. If the change is what you wanted (new PDF, a correction), save the new state as the reference:
+
+```bash
+python3 scripts/snapshot.py --save
+```
+
 ## How the import works
 
-`scripts/import.py`, settings in `scripts/import-config.json`.
+`scripts/import.py`, settings in `venues/eagxberlin-2026/config.json`.
 
 | Thing on the map | Where it comes from | Reliability |
 |---|---|---|
@@ -105,7 +121,7 @@ Never edit `data/overlay.json` by hand; the next import overwrites it. Correctio
 | Project fair | Dark-blue pin + nearest label | High |
 | Charging station | End of the arrow from its label | Check on site |
 | Toilets, stairs, lifts, stages | **Colour in the floor-plan picture**, using the legend colours (+ the cream spiral staircases) | Good, but check: the plan is one picture in the PDF, not shapes |
-| Room outlines | Traced from the plan around each label: walls are followed with square corners, doorways are cut along the wall line, door swings count as part of the room. Open areas with no wall between two rooms are split by *dividers* in `scripts/import-config.json` (`roomShapes.dividers`, e.g. the 3rd-floor Foyer/Voltaire pillar row). Labels outside the building (e.g. *Nap Rooms*) follow their thin lines to the room(s) they point at | Good. A few outlines are still hand-drawn in the overrides (Kleist Hall, Registration, Main entrance, Spontaneous Conversation Area) |
+| Room outlines | Traced from the plan around each label: walls are followed with square corners, doorways are cut along the wall line, door swings count as part of the room. Open areas with no wall between two rooms are split by *dividers* in `venues/eagxberlin-2026/config.json` (`roomShapes.dividers`, e.g. the 3rd-floor Foyer/Voltaire pillar row). Labels outside the building (e.g. *Nap Rooms*) follow their thin lines to the room(s) they point at | Good. A few outlines are still hand-drawn in the overrides (Kleist Hall, Registration, Main entrance, Spontaneous Conversation Area) |
 
 Areas painted over by a box in Canva (e.g. a lift hidden with a grey box) are left out and reported.
 
@@ -114,18 +130,18 @@ Files it writes:
 - `maps/<floor>.webp`: the plan picture with colours muted (walls untouched). Loaded first. (The grey copy used while something is selected is made by the browser from this file; nothing extra to download.)
 - `maps/<floor>-labels.svg`: everything you drew in Canva (text, pins, arrows, boxes) as vectors, taken straight from the PDF in Canva's drawing order, without the plan picture. Text is kept as letter shapes (exactly Canva's look, no fonts needed). Each part is tagged with the item(s) it belongs to, so the page can grey out or hide parts. One file for light and dark: dark mode recolours it. Loaded first.
 - `maps/<floor>-full.webp`: the plan picture in full colour; only fetched when something on that floor is highlighted, and only shown inside the highlighted shapes.
-- `maps/<floor>-dark.webp`, `maps/<floor>-full-dark.webp`: the same two plan pictures for dark mode (only downloaded by phones in dark mode). How dark: `"dark"` in `scripts/import-config.json` (`floor` should match `--map-bg` in `style.css`); the label layer's dark colours are worked out the same way. In dark mode the printed meeting-point pins get a thin white outline (`pinOutline`, `pinOutlinePt`), so their pale needle shows on the dark floor.
+- `maps/<floor>-dark.webp`, `maps/<floor>-full-dark.webp`: the same two plan pictures for dark mode (only downloaded by phones in dark mode). How dark: `"dark"` in `venues/eagxberlin-2026/config.json` (`floor` should match `--map-bg` in `style.css`); the label layer's dark colours are worked out the same way. In dark mode the printed meeting-point pins get a thin white outline (`pinOutline`, `pinOutlinePt`), so their pale needle shows on the dark floor.
 - Solid grey/white boxes drawn in Canva over the plan (e.g. hiding closed areas) are painted into the plan layers (only the part that actually shows on the page), so they are muted and dimmed with the plan and fading labels never reveals what they cover. Boxes that don't actually show in the PDF are ignored.
-- `source/raster/<floor>.png` + `source/raster/rasters.json`: high-res copies with pixel sizes, kept for the layout planner (not loaded by the page).
-- `import/overlay.generated.json`: raw import result.
+- `venues/eagxberlin-2026/source/raster/<floor>.png` + `venues/eagxberlin-2026/source/raster/rasters.json`: high-res copies with pixel sizes, kept for the layout planner (not loaded by the page).
+- `venues/eagxberlin-2026/import/overlay.generated.json`: raw import result.
 - `data/overlay.json`: generated + overrides. **This is what the page reads.**
-- `import/import-report.md`, `import/review/*.jpg`: for review.
+- `venues/eagxberlin-2026/import/import-report.md`, `venues/eagxberlin-2026/import/review/*.jpg`: for review.
 
 ## Data contract
 
 For any other tool that wants to produce this map (the layout planner, a future editor):
 
-1. The page reads **only** `data/overlay.json` plus the background files it names. Nothing in `import/`, `scripts/` or `source/`.
+1. The page reads **only** `data/overlay.json` plus the background files it names. Nothing in `venues/` or `scripts/`.
 2. Format: [`schema/overlay.schema.json`](schema/overlay.schema.json), `schemaVersion: 1`. Unknown fields are ignored, so producers may add extras (`"source": "planner"`, `"pxPerMeter"`, …).
 3. Coordinates are in each floor's own box (`width` × `height`); the background is stretched to fill it. PDF points, raster pixels, anything works, and floors may differ.
 4. Backgrounds can be `.svg`, `.png`, `.webp` (or `.jpg`), per floor.
@@ -155,13 +171,13 @@ Current plan: **GitHub Pages**, repo public. Settings → Pages → *Deploy from
 
 ### Link previews
 
-`p/<item id>/index.html` (one per item) and `maps/<floor>-preview.jpg` are made by `python3 scripts/pages.py` (the import runs it). Each page is a copy of `index.html` with the item's own title, description and floor picture, which is what chat apps show for a pasted link. Settings, including the site's address, are `linkPreview` in `scripts/import-config.json`. **If the site moves, change `siteUrl` there and run the script**, or the preview pictures point at the old address. **After editing `index.html`, run the script too**; `validate.py` fails until you do. Chat apps keep a preview for a while, so a changed title can take hours to show for a link that was already pasted.
+`p/<item id>/index.html` (one per item) and `maps/<floor>-preview.jpg` are made by `python3 scripts/pages.py` (the import runs it). Each page is a copy of `index.html` with the item's own title, description and floor picture, which is what chat apps show for a pasted link. Settings, including the site's address, are `linkPreview` in `venues/eagxberlin-2026/config.json`. **If the site moves, change `siteUrl` there and run the script**, or the preview pictures point at the old address. **After editing `index.html`, run the script too**; `validate.py` fails until you do. Chat apps keep a preview for a while, so a changed title can take hours to show for a link that was already pasted.
 
 If the repo goes private later, Cloudflare Pages can deploy from a private repo (the site itself stays public). **Moving host changes the URL and breaks printed QR codes**, so either settle the host before printing, or put the QR codes on a domain you control (e.g. a subdomain pointed at whichever host) so the host can change underneath.
 
 ## Known gaps
 
-- Every room has an outline except *Outside Area 1:1s* (highlights as a pin). Outlines can be added or corrected with a `rect`/`polygon` via overrides; where two rooms share an open area, a divider line in `scripts/import-config.json` (`roomShapes.dividers`) is usually the better fix, because the import then traces both rooms itself.
+- Every room has an outline except *Outside Area 1:1s* (highlights as a pin). Outlines can be added or corrected with a `rect`/`polygon` via overrides; where two rooms share an open area, a divider line in `venues/eagxberlin-2026/config.json` (`roomShapes.dividers`) is usually the better fix, because the import then traces both rooms itself.
 - No offline mode (deliberately: a stale cached map is worse than a slow one).
 - English UI only (decided).
 - Stages are extracted but switched off (`categories` in the overrides to turn on).

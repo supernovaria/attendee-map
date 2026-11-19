@@ -1,6 +1,6 @@
 # Developer notes
 
-For whoever works on this next: a person, or a future Claude session. It explains how the pieces fit together, why things are the way they are, and the traps already found. The user-facing guide (how to use it, how to update the map, the data contract) is [`README.md`](../README.md); the original brief is [`venue-map-brief.md`](../venue-map-brief.md). Don't repeat README content here; update both when behaviour changes.
+For whoever works on this next: a person, or a future Claude session. It explains how the pieces fit together, why things are the way they are, and the traps already found. The user-facing guide (how to use it, how to update the map, the data contract) is [`README.md`](../README.md); the original brief is [`venues/eagxberlin-2026/brief.md`](../venues/eagxberlin-2026/brief.md). Don't repeat README content here; update both when behaviour changes.
 
 Status as of 3 Nov 2026 (evening): first version live on GitHub Pages (`https://supernovaria.github.io/attendee-map/`), deployed from `main`, root folder. Built for EAGxBerlin 2026 at Urania Berlin. Production lead and owner: the repo owner (supernovaria).
 
@@ -9,14 +9,18 @@ Status as of 3 Nov 2026 (evening): first version live on GitHub Pages (`https://
 ## 1. The shape of the project
 
 ```
-source/attendee-map.pdf ──► scripts/import.py ──► data/overlay.json ──► index.html + app.js + style.css
-   (Canva export)            (+ import-config.json,   + maps/*.webp        (static viewer, no build step)
-                              overlay.overrides.json)
+venues/<map>/source/attendee-map.pdf ──► scripts/import.py ──► data/overlay.json ──► index.html + app.js + style.css
+   (Canva export)                        (+ venues/<map>/         + maps/*.webp        (static viewer, no build step)
+                                           config.json,
+                                           overrides.json)
 ```
+
+- **One folder per map** (16 Nov 2026, stage 1 of the clean-up for future venues): everything that belongs to one event at one venue is in `venues/<map>/`: `config.json`, `overrides.json`, `source/` (the PDF), `import/` (report, review pictures), `brief.md`. So far there is one, `eagxberlin-2026`. The scripts take the folder name as their first argument (`python3 scripts/import.py eagxberlin-2026`); with a single folder it can be left out. `scripts/venue.py` finds the folder. `publishTo` in the config is where the finished site goes, from the repo root; Berlin's is `"."`, so its address and every printed link are unchanged. Not done yet: the viewer still lives at the root, so a second map cannot be published beside Berlin until a later stage.
+- **Safety net** (`scripts/snapshot.py`, reference in `tests/reference/<map>.json`): a fingerprint of every published file and of what the import found. See "Working on it".
 
 - **Two layers, one contract.** The viewer reads only `data/overlay.json` and the images it names. Anything that can write that file (the import, a future layout planner, a hand-made file) can drive the map. Schema: `schema/overlay.schema.json`; extra checks: `scripts/validate.py`.
 - **No framework, no build, no external requests.** Plain ES2020 in one IIFE (`app.js`), one stylesheet, one HTML file. Keep it that way unless there is a strong reason: the site must load fast on a phone on venue Wi-Fi from a QR code. Initial load is about 130 KB (JSON + muted plan + labels SVG for one floor, gzipped as GitHub Pages serves them; it was about 200 KB with the old labels picture).
-- **Venue-agnostic code.** Floors, categories, colours, icons and order all come from the data. Venue-specific knowledge lives in `scripts/import-config.json` (how to read *this* PDF) and `import/overlay.overrides.json` (hand corrections).
+- **Venue-agnostic code.** Floors, categories, colours, icons and order all come from the data. Venue-specific knowledge lives in `venues/eagxberlin-2026/config.json` (how to read *this* PDF) and `venues/eagxberlin-2026/overrides.json` (hand corrections).
 
 ### Files
 
@@ -28,14 +32,16 @@ source/attendee-map.pdf ──► scripts/import.py ──► data/overlay.json 
 | `maps/<floor>-full.webp` | Plan picture, full colour (shown only inside selected shapes) | no, generated |
 | `maps/<floor>-labels.svg` | Everything drawn in Canva, as tagged vectors (light and dark) | no, generated |
 | `scripts/import.py` | PDF → data + images | yes |
-| `scripts/import-config.json` | How to read this particular PDF (colours, label rules, ignore lists, hidden arrows …) | yes |
-| `import/overlay.overrides.json` | Hand corrections merged over the import; also `_decisions` (what the owner decided and when) | yes |
-| `import/overlay.generated.json` | Raw import result (for diffing) | no |
-| `import/import-report.md`, `import/review/*.jpg` | What the import found, what to check | no |
-| `source/raster/*` | High-res PNGs + `rasters.json` for a future layout planner (not loaded by the site) | no |
-| `source/*.pptx` | Older source of the floor plan (reference only, not used by the import) | – |
+| `venues/eagxberlin-2026/config.json` | How to read this particular PDF (colours, label rules, ignore lists, hidden arrows …) | yes |
+| `venues/eagxberlin-2026/overrides.json` | Hand corrections merged over the import; also `_decisions` (what the owner decided and when) | yes |
+| `venues/eagxberlin-2026/import/overlay.generated.json` | Raw import result (for diffing) | no |
+| `venues/eagxberlin-2026/import/import-report.md`, `venues/eagxberlin-2026/import/review/*.jpg` | What the import found, what to check | no |
+| `venues/eagxberlin-2026/source/raster/*` | High-res PNGs + `rasters.json` for a future layout planner (not loaded by the site) | no |
+| `venues/eagxberlin-2026/source/*.pptx` | Older source of the floor plan (reference only, not used by the import) | – |
 | `schema/overlay.schema.json`, `scripts/validate.py` | Data contract | yes, keep in sync with the viewer |
 | `scripts/pages.py` | Link-preview pages and pictures (run by the import) | yes |
+| `scripts/venue.py` | Finds the map's folder and settings for the other scripts | yes |
+| `scripts/snapshot.py`, `tests/reference/<map>.json` | Safety net: is the published map exactly as before? | script yes; reference only with `--save` |
 | `p/<item id>/index.html`, `maps/<floor>-preview.jpg` | A copy of `index.html` per item with its own title/picture for chat-app previews | no, generated |
 
 ---
@@ -89,13 +95,13 @@ The report's *Things to check* leaves out lines matching `acknowledged` in the c
 
 Then: write `overlay.generated.json`, merge overrides (`merge`: `_`-prefixed keys are comments and are dropped), write `data/overlay.json`, the label layers, review pictures, report, link previews (8, `scripts/pages.py`), validate.
 
-8. **Link previews** (`scripts/pages.py`, also runnable on its own; `--check` only reports, and `validate.py` runs that for `data/overlay.json`): `maps/<floor>-preview.jpg` = `source/raster/<floor>.png` (the printed page) at `linkPreview.previewWidthPx`; the `<!-- link preview -->` block in `index.html` (title, description, Open Graph tags with absolute URLs from `linkPreview.siteUrl`); and per item `p/<id>/index.html` = `index.html` with that block for the item plus `<base href="../../">`, so every relative path (CSS, JS, data, pictures, `fetch`, `<image href>`) resolves to the site root. Folders in `p/` with no item are deleted (only ones the script made: `<meta name="generator">`).
+8. **Link previews** (`scripts/pages.py`, also runnable on its own; `--check` only reports, and `validate.py` runs that for `data/overlay.json`): `maps/<floor>-preview.jpg` = `venues/eagxberlin-2026/source/raster/<floor>.png` (the printed page) at `linkPreview.previewWidthPx`; the `<!-- link preview -->` block in `index.html` (title, description, Open Graph tags with absolute URLs from `linkPreview.siteUrl`); and per item `p/<id>/index.html` = `index.html` with that block for the item plus `<base href="../../">`, so every relative path (CSS, JS, data, pictures, `fetch`, `<image href>`) resolves to the site root. Folders in `p/` with no item are deleted (only ones the script made: `<meta name="generator">`).
 
 ### Overrides
 
 Format is in the README. Rules of thumb:
-- Fix *data* in `import/overlay.overrides.json` (ids, names, shapes, enabling categories).
-- Fix *how the PDF is read* in `scripts/import-config.json` (new colour, new label rule, ignore something). Prefer this when the same mistake would come back on every re-import.
+- Fix *data* in `venues/eagxberlin-2026/overrides.json` (ids, names, shapes, enabling categories).
+- Fix *how the PDF is read* in `venues/eagxberlin-2026/config.json` (new colour, new label rule, ignore something). Prefer this when the same mistake would come back on every re-import.
 - Record owner decisions in `_decisions` with a date.
 
 ---
@@ -229,11 +235,12 @@ The item card no longer has the button for this (owner, 8 Nov); `showWay` and th
 
 ## 6. Working on it
 
-- **Windows:** the command is `python`, not `python3`. The scripts read/write files as UTF-8 explicitly (Windows would otherwise use cp1252 and garble `·` and `–`). Re-running the import on another machine/library version may re-encode `source/raster/*.png` and `import/review/*.jpg` with different bytes but the same picture; don't commit those if nothing else changed.
+- **Windows:** the command is `python`, not `python3`. The scripts read/write files as UTF-8 explicitly (Windows would otherwise use cp1252 and garble `·` and `–`). Re-running the import on another machine/library version may re-encode `venues/eagxberlin-2026/source/raster/*.png` and `venues/eagxberlin-2026/import/review/*.jpg` with different bytes but the same picture; don't commit those if nothing else changed.
 - **Local preview:** `python3 -m http.server 8000` in the repo root, open `http://localhost:8000/`. Hard-reload after changes (images and `app.js` are cached).
 - **Check in a phone-sized browser:** Playwright (on this Windows PC: `pip install playwright`, then `chromium.launch(channel="msedge")` uses the installed Edge, no browser download) with `viewport: {width: 390, height: 780}`, `isMobile: true, hasTouch: true`. Screenshot `?floor=…&cat=…` and `?item=…` states. Also check dark mode (`colorScheme: 'dark'`).
-- **Before committing:** `node --check app.js`; `python3 scripts/validate.py`; if the import changed, look at `import/review/*.jpg` and the report.
+- **Before committing:** `node --check app.js`; `python3 scripts/validate.py`; if the import changed, look at `venues/eagxberlin-2026/import/review/*.jpg` and the report.
 - **PyMuPDF updates:** the label layer relies on its SVG output lining up with `get_bboxlog()`; the import stops with a clear message if it doesn't. Pin the version in `scripts/requirements.txt` if that ever happens.
+- **Changing the scripts without meaning to change the map** (tidying, moving files, a library update): run the import, then `python3 scripts/snapshot.py`. `OK` = all 111 files are byte-for-byte as in the reference (the `updated` time is left out). When the map is meant to change, read the list it prints and, if it is what you expected, run `python3 scripts/snapshot.py --save` and commit the reference with the change. Checked on 16 Nov 2026: the import reproduces the committed files exactly on the owner's Windows PC (PyMuPDF 1.26, OpenCV 5.0, Pillow 13.0, NumPy 2.5).
 - **Data contract changes:** update `schema/overlay.schema.json`, `scripts/validate.py` (if it needs a cross-check), the README "Data contract" section, and this file. New fields must be optional; the viewer must work without them.
 - **Never rename an item id** that may be printed in a QR code (`p/<id>/`, `?item=…`).
 - **After editing `index.html`**, run `python3 scripts/pages.py` (the item pages are copies of it); `validate.py` fails until then.

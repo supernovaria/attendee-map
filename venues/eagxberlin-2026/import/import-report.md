@@ -1,13 +1,13 @@
 # Import report
 
-Generated 2026-11-10T17:33:54+01:00 from `source/attendee-map.pdf` by `scripts/import.py`. Review pictures (every item drawn on the plan, red outline = shape, dot = pin, label = item id): [Ground floor](review/0.jpg), [1st floor](review/1.jpg), [2nd floor](review/2.jpg), [3rd floor](review/3.jpg).
+Generated 2026-11-16T22:28:44+01:00 from `venues/eagxberlin-2026/source/attendee-map.pdf` by `scripts/import.py`. Review pictures (every item drawn on the plan, red outline = shape, dot = pin, label = item id): [Ground floor](review/0.jpg), [1st floor](review/1.jpg), [2nd floor](review/2.jpg), [3rd floor](review/3.jpg).
 
 ## What the PDF contains
 
 - Text labels: real, selectable text. Used for rooms, meeting points, catering, fairs, charging.
 - Pins and the Org fair boxes: vector shapes. Used directly.
-- **The floor plan itself, including the coloured toilets / stairs / lifts / stages, is one embedded picture per floor**, not vector shapes (same in the PPTX). Those areas were therefore found by colour in the picture (see the colour key in `scripts/import-config.json`). Check the review pictures for these especially.
-- Room outlines are traced from the plan around each room label: squares are fitted between the walls (so corners stay square and doorways are cut along the wall line), door swings count as room. Open areas without a wall between rooms need a divider in `scripts/import-config.json` (`roomShapes.dividers`); without one they get a pin only.
+- **The floor plan itself, including the coloured toilets / stairs / lifts / stages, is one embedded picture per floor**, not vector shapes (same in the PPTX). Those areas were therefore found by colour in the picture (see the colour key in `venues/eagxberlin-2026/config.json`). Check the review pictures for these especially.
+- Room outlines are traced from the plan around each room label: squares are fitted between the walls (so corners stay square and doorways are cut along the wall line), door swings count as room. Open areas without a wall between rooms need a divider in `venues/eagxberlin-2026/config.json` (`roomShapes.dividers`); without one they get a pin only.
 
 ## Counts per floor
 
@@ -27,7 +27,7 @@ Generated items: 80. Published in `data/overlay.json`: 75.
 3. **Ground floor**: Nap Rooms: label is outside the building; followed its lines to 3 room(s). Check on the review picture.
 4. **Ground floor**: Rooms without an outline (pin only, at the label): Outside Area 1:1s (label is outside the building; no lines to follow); Registration / Info Desk / Wardrobe (outline found was smaller than the label (furniture/seats in the way?)); Main entrance (label is outside the building; no lines to follow)
 
-## Already decided (acknowledged in `scripts/import-config.json`)
+## Already decided (acknowledged in `venues/eagxberlin-2026/config.json`)
 
 - **Ground floor**: Lift at (790, 381) is painted over by a box in Canva - left out. Is it closed/not for attendees? *(2 Nov 2026: areas painted over with grey boxes are closed off)*
 - **Ground floor**: Colour #846C0C covers ~218 pt² but is not in the colour key. *(dark-yellow stair edge on the ground floor)*
@@ -42,4 +42,4 @@ Generated items: 80. Published in `data/overlay.json`: 75.
 
 ## How to fix things
 
-Edit `import/overlay.overrides.json` (never `data/overlay.json` directly), then re-run `python3 scripts/import.py`. See the README section *Correcting the map*.
+Edit `venues/eagxberlin-2026/overrides.json` (never `data/overlay.json` directly), then re-run `python3 scripts/import.py eagxberlin-2026`. See the README section *Correct something the import got wrong*.

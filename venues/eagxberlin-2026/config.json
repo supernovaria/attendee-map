@@ -1,6 +1,8 @@
 {
-  "_comment": "Settings for scripts/import.py. Floors and categories here are the starting point; hand corrections go in import/overlay.overrides.json, not here.",
+  "_comment": "Settings of this map for scripts/import.py. Floors and categories here are the starting point; hand corrections go in overrides.json (next to this file), not here. Paths are inside this folder.",
   "pdf": "source/attendee-map.pdf",
+  "_publishTo": "Folder the finished site is written to, from the repository root. \".\" = the root itself (what GitHub Pages serves at siteUrl below).",
+  "publishTo": ".",
   "backgroundWidthPx": 2000,
   "linkPreview": {
     "_comment": "For scripts/pages.py: the page each item gets at p/<item id>/, so a pasted link shows the item's name and floor in Slack, WhatsApp etc. siteUrl = where the map is published (the preview picture needs the full address; change it if the site moves). siteName = the small line above the title. previewWidthPx = width of maps/<floor>-preview.jpg.",

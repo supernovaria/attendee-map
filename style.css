@@ -29,7 +29,7 @@
     --warn: #FF8080;
     --dim: rgba(10, 12, 16, 0.66);
     --dim-light: rgba(10, 12, 16, 0.16);
-    --map-bg: #1e2127; /* = "dark.floor" in scripts/import-config.json */
+    --map-bg: #1e2127; /* = "dark.floor" in the map's config.json (venues/<map>/) */
     --shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
     --map-filter: none; /* the map has its own dark pictures */
     --lighten: 0.14;

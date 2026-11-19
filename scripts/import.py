@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
 """Import the Canva floor-plan PDF into the attendee map.
 
-Run from the repository root:
+Run from the repository root, with the map's folder name in venues/
+(can be left out while there is only one):
 
-    python3 scripts/import.py
+    python3 scripts/import.py eagxberlin-2026
+
+Paths below starting with "venue:" are inside that folder (venues/<name>/);
+the others are in the published site (the config's publishTo, "." = repo root).
 
 What it does (see README "How the import works"):
   1. Renders one background picture per floor  -> maps/<floor>.webp
      (plus dark-mode copies                     -> maps/<floor>-dark.webp etc.)
-     and a high-res PNG per floor               -> source/raster/<floor>.png
+     and a high-res PNG per floor               -> venue: source/raster/<floor>.png
   2. Reads the visible text labels, the pins drawn in Canva and the outlined
      boxes (vector data in the PDF).
   3. Finds the coloured areas (toilets, stairs, lifts, stages) by colour in the
      floor-plan picture, because the PDF has no vector shapes for them.
-  4. Writes import/overlay.generated.json, import/import-report.md and
+  4. Writes venue: import/overlay.generated.json, import/import-report.md and
      review pictures in import/review/.
-  5. Merges import/overlay.overrides.json (hand corrections) on top and writes
+  5. Merges venue: overrides.json (hand corrections) on top and writes
      data/overlay.json and everything drawn in Canva as tagged vectors
      (maps/<floor>-labels.svg), then runs scripts/validate.py.
 
-Re-running never touches import/overlay.overrides.json.
+Re-running never touches overrides.json.
 """
 from __future__ import annotations
 
@@ -38,15 +42,18 @@ import numpy as np
 import pymupdf
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(__file__).resolve().parent.parent
-CFG = json.loads((ROOT / "scripts/import-config.json").read_text(encoding="utf-8"))
-OUT_GEN = ROOT / "import/overlay.generated.json"
-OUT_OVR = ROOT / "import/overlay.overrides.json"
-OUT_REPORT = ROOT / "import/import-report.md"
-OUT_FINAL = ROOT / "data/overlay.json"
-REVIEW_DIR = ROOT / "import/review"
-MAPS_DIR = ROOT / "maps"
-RASTER_DIR = ROOT / "source/raster"
+from venue import ROOT, pick, rel
+
+# the map to import: venues/<name>/ (its inputs and review files); SITE = where it is published
+VENUE, VENUE_DIR, CFG, SITE = pick(sys.argv[1] if len(sys.argv) > 1 else None)
+CONFIG = VENUE_DIR / "config.json"
+OUT_GEN = VENUE_DIR / "import/overlay.generated.json"
+OUT_OVR = VENUE_DIR / "overrides.json"
+OUT_REPORT = VENUE_DIR / "import/import-report.md"
+OUT_FINAL = SITE / "data/overlay.json"
+REVIEW_DIR = VENUE_DIR / "import/review"
+MAPS_DIR = SITE / "maps"
+RASTER_DIR = VENUE_DIR / "source/raster"
 
 issues: list[tuple[str, str]] = []  # (floor name, text)
 
@@ -1120,7 +1127,7 @@ def main():
     MAPS_DIR.mkdir(exist_ok=True)
     RASTER_DIR.mkdir(parents=True, exist_ok=True)
     REVIEW_DIR.mkdir(parents=True, exist_ok=True)
-    doc = pymupdf.open(ROOT / CFG["pdf"])
+    doc = pymupdf.open(VENUE_DIR / CFG["pdf"])
     cats = {c["id"]: c for c in CFG["categories"]}
     legend = CFG["legendBox"]
     label_rules = [(re.compile(r["match"], re.I), r) for r in CFG["labelCategories"]]
@@ -1548,11 +1555,10 @@ def main():
 
     draw_review(doc, generated, final)
     write_report(stats, generated, final)
-    print(f"Wrote {OUT_FINAL.relative_to(ROOT)} ({len(final['items'])} items), report: {OUT_REPORT.relative_to(ROOT)}")
+    print(f"Wrote {rel(OUT_FINAL)} ({len(final['items'])} items), report: {rel(OUT_REPORT)}")
     # 8. link previews: a page per item (p/<id>/) and a small picture per floor
-    if OUT_FINAL == ROOT / "data/overlay.json":
-        subprocess.call([sys.executable, str(ROOT / "scripts/pages.py")])
-    sys.exit(subprocess.call([sys.executable, str(ROOT / "scripts/validate.py"), str(OUT_FINAL)]))
+    subprocess.call([sys.executable, str(ROOT / "scripts/pages.py"), VENUE])
+    sys.exit(subprocess.call([sys.executable, str(ROOT / "scripts/validate.py"), VENUE]))
 
 
 def nearest_room(b, rooms):
@@ -1636,7 +1642,7 @@ def shade_check(doc, cfg):
 
 # ---------------------------------------------------------------- overrides
 def merge(gen):
-    """generated + import/overlay.overrides.json -> final overlay."""
+    """generated + the map's overrides.json -> final overlay."""
     ovr = json.loads(OUT_OVR.read_text(encoding="utf-8")) if OUT_OVR.exists() else {}
     notes = []
     out = json.loads(json.dumps(gen))
@@ -1732,7 +1738,7 @@ def draw_review(doc, gen, final):
 
 def write_report(stats, gen, final):
     L = ["# Import report", "",
-         f"Generated {gen['updated']} from `{CFG['pdf']}` by `scripts/import.py`. "
+         f"Generated {gen['updated']} from `{rel(VENUE_DIR / CFG['pdf'])}` by `scripts/import.py`. "
          "Review pictures (every item drawn on the plan, red outline = shape, dot = pin, label = item id): "
          + ", ".join(f"[{f['name']}](review/{f['id']}.jpg)" for f in gen["floors"]) + ".", "",
          "## What the PDF contains", "",
@@ -1740,17 +1746,17 @@ def write_report(stats, gen, final):
          "- Pins and the Org fair boxes: vector shapes. Used directly.",
          "- **The floor plan itself, including the coloured toilets / stairs / lifts / stages, is one embedded picture per floor**, "
          "not vector shapes (same in the PPTX). Those areas were therefore found by colour in the picture (see the colour key in "
-         "`scripts/import-config.json`). Check the review pictures for these especially.",
+         f"`{rel(CONFIG)}`). Check the review pictures for these especially.",
          "- Room outlines are traced from the plan around each room label: squares are fitted between the walls (so corners "
          "stay square and doorways are cut along the wall line), door swings count as room. Open areas without a wall "
-         "between rooms need a divider in `scripts/import-config.json` (`roomShapes.dividers`); without one they get a pin only.", "",
+         f"between rooms need a divider in `{rel(CONFIG)}` (`roomShapes.dividers`); without one they get a pin only.", "",
          "## Counts per floor", "",
          "| Floor | " + " | ".join(sorted({k for s in stats.values() for k in s})) + " |",
          "|---|" + "---|" * len({k for s in stats.values() for k in s})]
     keys = sorted({k for s in stats.values() for k in s})
     for f, s in stats.items():
         L.append(f"| {f} | " + " | ".join(str(s.get(k, 0)) for k in keys) + " |")
-    L += ["", f"Generated items: {len(gen['items'])}. Published in `data/overlay.json`: {len(final['items'])}.", "",
+    L += ["", f"Generated items: {len(gen['items'])}. Published in `{rel(OUT_FINAL)}`: {len(final['items'])}.", "",
           "## Things to check (numbered so you can answer by number)", ""]
     acks = [(re.compile(a["match"]), a.get("why", "")) for a in CFG.get("acknowledged", [])]
     open_, decided = [], []
@@ -1762,11 +1768,11 @@ def write_report(stats, gen, final):
     if not open_:
         L.append("Nothing flagged.")
     if decided:
-        L += ["", "## Already decided (acknowledged in `scripts/import-config.json`)", ""]
+        L += ["", f"## Already decided (acknowledged in `{rel(CONFIG)}`)", ""]
         L += [f"- **{f}**: {t} *({why})*" for f, t, why in decided]
     L += ["", "## How to fix things", "",
-          "Edit `import/overlay.overrides.json` (never `data/overlay.json` directly), then re-run `python3 scripts/import.py`. "
-          "See the README section *Correcting the map*.", ""]
+          f"Edit `{rel(OUT_OVR)}` (never `{rel(OUT_FINAL)}` directly), then re-run `python3 scripts/import.py {VENUE}`. "
+          "See the README section *Correct something the import got wrong*.", ""]
     OUT_REPORT.write_text("\n".join(L), encoding="utf-8")
 
 
